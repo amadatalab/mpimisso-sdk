@@ -14,9 +14,9 @@ Documentation: https://withkaya.com/docs
 From GitHub (the built `dist/` is in the repository, so no build step runs on install):
 
 ```bash
-npm install github:amadatalab/mpimisso-sdk#v0.1.1
-# bun add github:amadatalab/mpimisso-sdk#v0.1.1
-# pnpm add github:amadatalab/mpimisso-sdk#v0.1.1
+npm install github:amadatalab/mpimisso-sdk#v0.2.0
+# bun add github:amadatalab/mpimisso-sdk#v0.2.0
+# pnpm add github:amadatalab/mpimisso-sdk#v0.2.0
 ```
 
 ## Setup
@@ -107,7 +107,30 @@ On a server you can leave out `token`: `connect` gets one with your API key. Oth
 - `for await (const ev of session)`: read every event in order, instead of using `on`.
 
 Events: `session.started`, `speech.started`, `speech.stopped`, `transcript.partial` (from models that send partial
-text; none are live yet), `result`, `error`, `session.ended`. Each utterance costs the same as an HTTP request.
+text: realtime transcription), `result`, `error`, `session.ended`. Each utterance costs the same as an HTTP request.
+
+## LiveKit
+
+`MpimissoSTT` is the speech-to-text of a [LiveKit agent](https://docs.livekit.io/agents/) (Node.js): Changana or
+Portuguese spoken in a room becomes text while it is said. It is a separate import, and needs `@livekit/agents`
+(1.12.1 or later) and `@livekit/rtc-node`; the rest of the SDK does not.
+
+```ts
+import { voice } from "@livekit/agents";
+import { MpimissoSTT } from "@amadatalab/mpimisso-sdk/livekit";
+
+const session = new voice.AgentSession({
+  stt: new MpimissoSTT({ language: "xch" }), // or "pt"; the key from apiKey or MPIMISSO_API_KEY
+  turnHandling: { turnDetection: "stt" },    // a turn ends at the pauses Mpimisso finds
+  // llm, tts: any of LiveKit's, for a voice agent
+});
+session.on(voice.AgentSessionEventTypes.UserInputTranscribed, ev => console.log(ev.isFinal, ev.transcript));
+```
+
+Options: `language` (required), `silenceMs` (silence that ends an utterance, default 700), `threshold` (how loud
+speech is, default 0.015), and `apiKey`, `baseURL`... as in the client, or a `client` you already have. After a quiet
+period the first session can take up to a minute to start; the audio is kept meanwhile. A complete agent is in the
+[documentation](https://withkaya.com/docs#livekit).
 
 ## Errors
 

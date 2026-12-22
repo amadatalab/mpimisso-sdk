@@ -1,6 +1,6 @@
 {
   "name": "@amadatalab/mpimisso-sdk",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "SDK of the Mpimisso API: Changana, Portuguese and English translation and transcription, over HTTP and realtime WebSocket sessions",
   "type": "module",
   "exports": {
@@ -8,6 +8,11 @@
       "types": "./dist/index.d.ts",
       "bun": "./src/index.ts",
       "default": "./dist/index.js"
+    },
+    "./livekit": {
+      "types": "./dist/livekit.d.ts",
+      "bun": "./src/livekit.ts",
+      "default": "./dist/livekit.js"
     }
   },
   "files": [
@@ -21,6 +26,8 @@
     "check": "tsc --noEmit -p ."
   },
   "devDependencies": {
+    "@livekit/agents": "1.12.1",
+    "@livekit/rtc-node": "1.2.4",
     "@types/bun": "latest",
     "typescript": "5"
   },
@@ -34,5 +41,17 @@
   "types": "./dist/index.d.ts",
   "engines": {
     "node": ">=22"
+  },
+  "peerDependencies": {
+    "@livekit/agents": "^1.12.1",
+    "@livekit/rtc-node": "^1.2.2"
+  },
+  "peerDependenciesMeta": {
+    "@livekit/agents": {
+      "optional": true
+    },
+    "@livekit/rtc-node": {
+      "optional": true
+    }
   }
 }
