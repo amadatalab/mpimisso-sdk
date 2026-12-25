@@ -46,7 +46,8 @@ Without `targetLang`, Changana goes to Portuguese and Portuguese to Changana. En
 ## Speech
 
 Audio can be a `Blob`/`File`, bytes (`Uint8Array`, `ArrayBuffer`) or base64. Send 0.5 to 30 seconds in any common
-format (wav, mp3, ogg, webm, m4a).
+format (wav, mp3, ogg, webm, m4a). Transcription hears Changana and Portuguese; translation hears Changana,
+Portuguese and English, into any of the three.
 
 ```ts
 const t = await client.transcribe({ sourceLang: "xch", audio: file });               // text in the spoken language
@@ -77,9 +78,14 @@ console.log(await client.routes()); // what the API can do now, and with which m
 ## Realtime
 
 A realtime session takes speech as it is spoken and sends a result for each utterance (the server finds the
-pauses). A translation is written while the person speaks: `translation.partial` events carry the words already
-fixed (`committed`, which never changes) and the rest (`tentative`), before the utterance's `result`. Audio is 16 kHz mono 16-bit PCM: `startMicrophone` records it in a browser, and `toPcm16` converts other
-float audio.
+pauses). It transcribes or translates while the person speaks:
+
+- `task: "transcribe"`: `transcript.partial` events carry the text heard so far, then the utterance's `result` has
+  its final text, punctuated and with numbers in digits.
+- `task: "translate"`: `translation.partial` events carry the words already fixed (`committed`, which never
+  changes) and the rest (`tentative`), then the utterance's `result` has the translation and its `transcription`.
+
+Audio is 16 kHz mono 16-bit PCM: `startMicrophone` records it in a browser, and `toPcm16` converts other float audio.
 
 ```ts
 // on your server: a token that opens one session within 60 seconds
@@ -99,6 +105,14 @@ const mic = await startMicrophone(pcm => session.sendAudio(pcm));
 // ... when the user stops:
 await mic.stop();
 const { usage } = await session.end(); // waits for the last results
+```
+
+Live transcription (captions) is the same session with `task: "transcribe"`:
+
+```ts
+const captions = await browserClient.realtime.connect({ task: "transcribe", sourceLang: "pt", token });
+captions.on("transcript.partial", p => showDraft(p.segmentId, p.text)); // changes as more is heard
+captions.on("result", r => showFinal(r.segmentId, r.text));             // punctuated, replaces the draft
 ```
 
 On a server you can leave out `token`: `connect` gets one with your API key. Other options:
