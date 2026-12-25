@@ -155,6 +155,19 @@ export type ServerEvent = {
     type: "transcript.partial";
     segmentId: number;
     text: string;
+}
+/**
+ * Translation so far of an utterance that is still being spoken (task "translate", models with partials): the
+ * translation is written while the person speaks. `committed` never changes (every later partial and the result
+ * start with it), `tentative` may still change; `text` is both; `transcription`: the words heard so far.
+ */
+ | {
+    type: "translation.partial";
+    segmentId: number;
+    text: string;
+    committed: string;
+    tentative: string;
+    transcription: string;
 } | ({
     type: "result";
     segmentId: number;

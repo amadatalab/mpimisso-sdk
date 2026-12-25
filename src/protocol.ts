@@ -80,7 +80,7 @@ export type ErrorCode =
   | "invalid_lang"
   | "invalid_target"
   | "target_needed"
-  | "english_text_only"
+  | "english_text_only" // no longer sent since speech is heard in English too; kept for older clients
   | "unsupported_modalities"
   | "lang_not_supported"
   | "route_not_live"
@@ -167,6 +167,12 @@ export type ServerEvent =
   | { type: "speech.stopped"; segmentId: number; audioEndMs: number }
   /** Text so far of an utterance that is still being spoken (models with partials only). */
   | { type: "transcript.partial"; segmentId: number; text: string }
+  /**
+   * Translation so far of an utterance that is still being spoken (task "translate", models with partials): the
+   * translation is written while the person speaks. `committed` never changes (every later partial and the result
+   * start with it), `tentative` may still change; `text` is both; `transcription`: the words heard so far.
+   */
+  | { type: "translation.partial"; segmentId: number; text: string; committed: string; tentative: string; transcription: string }
   | ({ type: "result"; segmentId: number } & Result)
   | ({ type: "error"; segmentId?: number } & ApiErrorBody)
   | { type: "session.ended"; usage: Usage; creditsLeft: number | null };

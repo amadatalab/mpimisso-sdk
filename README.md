@@ -1,6 +1,6 @@
 # Mpimisso SDK (TypeScript)
 
-Translation and transcription for Changana (`xch`), Portuguese (`pt`) and English (`en`, text only), over HTTP and
+Translation and transcription for Changana (`xch`), Portuguese (`pt`) and English (`en`), over HTTP and
 realtime WebSocket sessions. Works in browsers, Node 22+, Bun, Deno and Cloudflare Workers.
 
 You never choose a model. You say what you want (the task, the languages, text or speech, and whether you need
@@ -77,7 +77,8 @@ console.log(await client.routes()); // what the API can do now, and with which m
 ## Realtime
 
 A realtime session takes speech as it is spoken and sends a result for each utterance (the server finds the
-pauses). Audio is 16 kHz mono 16-bit PCM: `startMicrophone` records it in a browser, and `toPcm16` converts other
+pauses). A translation is written while the person speaks: `translation.partial` events carry the words already
+fixed (`committed`, which never changes) and the rest (`tentative`), before the utterance's `result`. Audio is 16 kHz mono 16-bit PCM: `startMicrophone` records it in a browser, and `toPcm16` converts other
 float audio.
 
 ```ts
@@ -90,6 +91,7 @@ import { Mpimisso, startMicrophone } from "@amadatalab/mpimisso-sdk";
 const browserClient = new Mpimisso();
 const session = await browserClient.realtime.connect({ task: "translate", sourceLang: "xch", token });
 session.on("speech.started", () => showListening());
+session.on("translation.partial", p => showDraft(p.segmentId, p.committed, p.tentative)); // while speaking
 session.on("result", r => show(r.transcription, r.text));
 session.on("error", e => console.warn(e.code, e.error));
 
@@ -106,8 +108,10 @@ On a server you can leave out `token`: `connect` gets one with your API key. Oth
 - `inputModalities: ["text"]`: a session of texts, each sent with `session.sendText(text)`.
 - `for await (const ev of session)`: read every event in order, instead of using `on`.
 
-Events: `session.started`, `speech.started`, `speech.stopped`, `transcript.partial` (from models that send partial
-text: realtime transcription), `result`, `error`, `session.ended`. Each utterance costs the same as an HTTP request.
+Events: `session.started`, `speech.started`, `speech.stopped`, `transcript.partial` (a transcription so far),
+`translation.partial` (a translation so far: `text`, `committed`, `tentative`, and the `transcription` heard so far),
+`result`, `error`, `session.ended`. `session.started` says whether the session sends partials. Each utterance costs
+the same as an HTTP request.
 
 ## LiveKit
 
@@ -143,8 +147,7 @@ network error), `code` and `body`:
 | `insufficient_credits` | not enough credits (a session closes with 4402) |
 | `rate_limited` | too many requests per minute (`err.retryAfter` seconds) |
 | `source_lang_required`, `invalid_lang`, `invalid_target`, `target_needed` | the languages |
-| `english_text_only` | English is text only |
-| `unsupported_modalities`, `lang_not_supported` | no model does this yet |
+| `unsupported_modalities`, `lang_not_supported` | no model does this yet (e.g. English transcription) |
 | `route_not_live` | the model for this is coming, not live yet |
 | `text_too_long`, `audio_too_large`, `invalid_audio` | the content |
 | `model_unavailable` | the model did not answer: try again |

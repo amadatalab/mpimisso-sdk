@@ -1,6 +1,6 @@
 {
   "name": "@amadatalab/mpimisso-sdk",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "SDK of the Mpimisso API: Changana, Portuguese and English translation and transcription, over HTTP and realtime WebSocket sessions",
   "type": "module",
   "exports": {
